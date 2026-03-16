@@ -8,12 +8,12 @@ const Gameboard = (()=>{
         }
         return false;
     }
-    const resertBoard = () => {
+    const resetBoard = () => {
         for (let i = 0; i<board.length; i++){
             board[i]="";
         }
     };
-    return {getBoard, placeMark, resertBoard};
+    return {getBoard, placeMark, resetBoard};
 })();
 
 
@@ -22,27 +22,41 @@ function Player(name,mark){
 }
 
 const GameController =(()=>{
-    const player1 = Player("Player 1","X");
-    const player2 = Player("Player 2","O");
+    let player1;
+    let player2 ;
 
-    let currentPlayer = player1;
+    let currentPlayer;
+    let gameOver = false;
+
+    const startGame = (name1, name2)=> {
+        player1 = Player(name1 || "Player1", "X");
+        player2 = Player(name2 || "Player 2", "O");
+
+        currentPlayer = player1;
+        gameOver= false;
+        Gameboard.resetBoard();
+    };
 
     const switchPlayer = () => {
         currentPlayer=currentPlayer===player1?player2:player1;
     };
 
     const playRound = (index) => {
+        if (gameOver) return;
         const success = Gameboard.placeMark(index, currentPlayer.mark);
         if (!success) return;
         if (checkWinner()){
-            console.log(currentPlayer.name+" wins!");
+            DisplayController.showMessage(currentPlayer.name +" wins!");
+            gameOver=true;
             return;
         }
         if (checkTie()){
-            console.log("It's a tie!");
+            DisplayController.showMessage("It's a tie!");
+            gameOver = true;
             return;
         }
         switchPlayer();
+        DisplayController.showMessage(currentPlayer.name + "'s turn");
     };
 
     const checkWinner = () => {
@@ -66,11 +80,74 @@ const GameController =(()=>{
     const checkTie = () => {
         return Gameboard.getBoard().every(cell =>cell!=="");
     };
-    return{playRound}
+    return{playRound,startGame}
 })();
 
-GameController.playRound(0);
-GameController.playRound(3);
-GameController.playRound(1);
-GameController.playRound(4);
-GameController.playRound(2);
+const DisplayController = (() => {
+
+    const boardDiv = document.getElementById("gameboard");
+    const message = document.getElementById("message");
+
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const player1Input = document.getElementById("player1");
+    const player2Input = document.getElementById("player2");
+
+    const render = () => {
+
+        boardDiv.innerHTML = "";
+
+        const board = Gameboard.getBoard();
+
+        board.forEach((cell, index) => {
+
+        const square = document.createElement("div");
+        square.classList.add("square");
+
+        square.textContent = cell;
+
+        square.addEventListener("click", () => {
+            GameController.playRound(index);
+            render();
+        });
+
+        boardDiv.appendChild(square);
+
+        });
+
+    };
+
+    const showMessage = (text) => {
+        message.textContent = text;
+    };
+
+    startBtn.addEventListener("click", () => {
+
+        GameController.startGame(
+        player1Input.value,
+        player2Input.value
+        );
+
+        showMessage("Game started!");
+        render();
+
+    });
+
+    restartBtn.addEventListener("click", () => {
+
+        GameController.startGame(
+        player1Input.value,
+        player2Input.value
+        );
+
+        showMessage("Game restarted");
+        render();
+
+    });
+
+    return { render, showMessage };
+
+})();
+
+DisplayController.render();
